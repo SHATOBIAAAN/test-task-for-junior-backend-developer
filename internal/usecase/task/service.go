@@ -35,6 +35,12 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*taskdomain.Ta
 	now := s.now()
 	model.CreatedAt = now
 	model.UpdatedAt = now
+	
+	if normalized.TargetDate != nil {
+		model.TargetDate = *normalized.TargetDate
+	} else {
+		model.TargetDate = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	}
 
 	created, err := s.repo.Create(ctx, model)
 	if err != nil {
@@ -68,6 +74,19 @@ func (s *Service) Update(ctx context.Context, id int64, input UpdateInput) (*tas
 		Description: normalized.Description,
 		Status:      normalized.Status,
 		UpdatedAt:   s.now(),
+	}
+	
+	// We update TargetDate only if it was explicitly provided, otherwise we need to retain the existing one.
+	// But since model struct doesn't support Partial updates out of the box...
+	// We probably should fetch the task first to retain fields like CreatedAt, SeriesID, TargetDate.
+	existing, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	model.TargetDate = existing.TargetDate
+	model.SeriesID = existing.SeriesID
+	if normalized.TargetDate != nil {
+		model.TargetDate = *normalized.TargetDate
 	}
 
 	updated, err := s.repo.Update(ctx, model)

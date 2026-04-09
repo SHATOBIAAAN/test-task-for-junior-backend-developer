@@ -13,9 +13,11 @@ import (
 	infrastructurepostgres "example.com/taskservice/internal/infrastructure/postgres"
 	postgresrepo "example.com/taskservice/internal/repository/postgres"
 	transporthttp "example.com/taskservice/internal/transport/http"
+	infrastructureworker "example.com/taskservice/internal/infrastructure/worker"
 	swaggerdocs "example.com/taskservice/internal/transport/http/docs"
 	httphandlers "example.com/taskservice/internal/transport/http/handlers"
 	"example.com/taskservice/internal/usecase/task"
+	seriesusecase "example.com/taskservice/internal/usecase/task_series"
 )
 
 func main() {
@@ -36,10 +38,20 @@ func main() {
 	defer pool.Close()
 
 	taskRepo := postgresrepo.New(pool)
+	seriesRepo := postgresrepo.NewTaskSeriesRepository(pool)
+	
 	taskUsecase := task.NewService(taskRepo)
+	seriesUsec := seriesusecase.NewService(seriesRepo)
+	
 	taskHandler := httphandlers.NewTaskHandler(taskUsecase)
+	seriesHandler := httphandlers.NewTaskSeriesHandler(seriesUsec)
+	
 	docsHandler := swaggerdocs.NewHandler()
-	router := transporthttp.NewRouter(taskHandler, docsHandler)
+	router := transporthttp.NewRouter(taskHandler, seriesHandler, docsHandler)
+
+	generatorJob := infrastructureworker.NewGeneratorJob(seriesRepo, logger)
+	generatorJob.Start()
+	defer generatorJob.Stop()
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,

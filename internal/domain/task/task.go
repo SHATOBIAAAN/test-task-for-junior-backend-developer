@@ -12,9 +12,11 @@ const (
 
 type Task struct {
 	ID          int64     `json:"id"`
+	SeriesID    *int64    `json:"series_id,omitempty"`
 	Title       string    `json:"title"`
 	Description string    `json:"description"`
 	Status      Status    `json:"status"`
+	TargetDate  time.Time `json:"target_date"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }

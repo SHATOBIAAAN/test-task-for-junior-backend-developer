@@ -9,7 +9,7 @@ import (
 	httphandlers "example.com/taskservice/internal/transport/http/handlers"
 )
 
-func NewRouter(taskHandler *httphandlers.TaskHandler, docsHandler *swaggerdocs.Handler) *mux.Router {
+func NewRouter(taskHandler *httphandlers.TaskHandler, seriesHandler *httphandlers.TaskSeriesHandler, docsHandler *swaggerdocs.Handler) *mux.Router {
 	router := mux.NewRouter().StrictSlash(true)
 
 	router.HandleFunc("/swagger/openapi.json", docsHandler.ServeSpec).Methods(http.MethodGet)
@@ -23,6 +23,11 @@ func NewRouter(taskHandler *httphandlers.TaskHandler, docsHandler *swaggerdocs.H
 	api.HandleFunc("/tasks/{id:[0-9]+}", taskHandler.GetByID).Methods(http.MethodGet)
 	api.HandleFunc("/tasks/{id:[0-9]+}", taskHandler.Update).Methods(http.MethodPut)
 	api.HandleFunc("/tasks/{id:[0-9]+}", taskHandler.Delete).Methods(http.MethodDelete)
+
+	api.HandleFunc("/task-series", seriesHandler.Create).Methods(http.MethodPost)
+	api.HandleFunc("/task-series/{id:[0-9]+}", seriesHandler.Update).Methods(http.MethodPut)
+	api.HandleFunc("/task-series/{id:[0-9]+}", seriesHandler.Delete).Methods(http.MethodDelete)
+	api.HandleFunc("/task-series/preview", seriesHandler.Preview).Methods(http.MethodPost)
 
 	return router
 }
